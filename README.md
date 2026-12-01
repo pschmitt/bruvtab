@@ -1,6 +1,6 @@
 <p align="center">
 
-  <img src="https://raw.githubusercontent.com/pschmitt/bruvtab/main/assets/icons/bruvtab-icon-1024x1024.png" alt="BruvTab logo" width="160">
+  <img src="https://raw.githubusercontent.com/pschmitt/bruvtab/main/.github/logo.png" alt="BruvTab logo" width="160">
 </p>
 
 # BruvTab
