@@ -5,6 +5,7 @@
     "dependencies"
   ],
   "extends": [
+    "github>pschmitt/ci-workflows//renovate/automerge-non-major",
     "config:recommended",
     ":semanticCommits"
   ],
