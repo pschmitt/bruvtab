@@ -69,6 +69,7 @@ from rich.json import JSON
 from rich import box
 from rich.table import Table
 from rich.console import Console
+from rich.style import Style
 from rich.text import Text
 from rich_argparse import RichHelpFormatter
 
@@ -498,9 +499,9 @@ def print_table(columns, rows, right_aligned_columns=None, no_wrap=False):
             if columns[i] in ('Playing', 'Muted') and isinstance(value, bool):
                 formatted_row.append(Text('TRUE', style='bold green') if value else Text('false', style='dim red'))
             elif columns[i] == 'URL' and str(value).startswith(('http://', 'https://')):
-                formatted_row.append(f"[link={value}]{value}[/link]")
+                formatted_row.append(Text(value, style=Style(link=value)))
             else:
-                formatted_row.append(str(value))
+                formatted_row.append(Text(str(value)))
         table.add_row(*formatted_row)
     stdout_console.print(table)
 

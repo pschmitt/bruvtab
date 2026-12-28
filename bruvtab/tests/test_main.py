@@ -1286,6 +1286,21 @@ class TestRichTableOutput(WithMediator):
         assert 'title' in output
         assert 'url' in output
 
+    def test_list_preserves_literal_markup_in_titles_and_urls(self):
+        title = '[bold]Release notes[/bold]'
+        url = 'https://example.org/?q=[/link]'
+        self.mediator.transport.received_extend([
+            'mocked',
+            [f'1.1\t{title}\t{url}'],
+            [],
+            [],
+        ])
+
+        output = self._render_output(['list'])
+
+        assert title in output
+        assert url in output
+
     def test_tabs_render_false_status_in_table(self):
         self.mediator.transport.received_extend([
             'mocked',
