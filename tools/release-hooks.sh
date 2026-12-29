@@ -1,4 +1,5 @@
-# Project specifics for tools/release.sh: bruvtab's version lives in
+# shellcheck shell=bash
+# Project specifics for the shared release script (pschmitt/ci-workflows): bruvtab's version lives in
 # bruvtab/__version__.py and in the two extension manifests.
 
 current_version() {

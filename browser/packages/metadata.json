@@ -1,7 +1,7 @@
 {
   "chromiumId": "edpgjheobdplebiikjgjgpmonakingef",
-  "version": "2.1.0",
-  "tag": "v2.1.0",
-  "firefoxSha256": "06b57ccd12a084e8769ea0108df090d73e3d9797e5dd236b5f224b1c8ec978bb",
-  "chromiumSha256": "54eb14bb7b7f21bbd3e419ab8eb8cedec63a98ee839fbca1f9db057efd8e3dd5"
+  "version": "2.1.1",
+  "tag": "v2.1.1",
+  "firefoxSha256": "dd017aff3b5ae180bddcaf06d502e55efee7bb9da3c9d9fd17cb41acdde2f3d7",
+  "chromiumSha256": "777bb9c7969a518cc4c4bbbd27b668cce59b5a302d8a2a876766d39700f88b07"
 }

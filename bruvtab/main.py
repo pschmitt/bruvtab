@@ -69,6 +69,7 @@ from rich.json import JSON
 from rich import box
 from rich.table import Table
 from rich.console import Console
+from rich.style import Style
 from rich.text import Text
 from rich_argparse import RichHelpFormatter
 
@@ -92,6 +93,7 @@ from bruvtab.mediator.log import bruvtab_logger
 from bruvtab.operations import make_update
 from bruvtab.platform import is_windows
 from bruvtab.platform import make_windows_path_double_sep
+from bruvtab.platform import native_messaging_host_dirs
 from bruvtab.platform import register_native_manifest_windows_brave
 from bruvtab.platform import register_native_manifest_windows_chrome
 from bruvtab.platform import register_native_manifest_windows_firefox
@@ -499,9 +501,9 @@ def print_table(columns, rows, right_aligned_columns=None, no_wrap=False):
             if columns[i] in ('Playing', 'Muted') and isinstance(value, bool):
                 formatted_row.append(Text('TRUE', style='bold green') if value else Text('false', style='dim red'))
             elif columns[i] == 'URL' and str(value).startswith(('http://', 'https://')):
-                formatted_row.append(f"[link={value}]{value}[/link]")
+                formatted_row.append(Text.styled(value, Style(link=value)))
             else:
-                formatted_row.append(str(value))
+                formatted_row.append(Text(str(value)))
         table.add_row(*formatted_row)
     stdout_console.print(table)
 
@@ -561,37 +563,51 @@ def list_tabs(args):
 
 def close_query_info(args):
     """Return the tabs.query filters given to the close command, if any."""
+    # --playing and --muted narrow the other filters rather than replace them
+    flags = {}
+    if getattr(args, 'playing', False):
+        flags['audible'] = True
+    if getattr(args, 'close_muted', False):
+        flags['muted'] = True
     if args.info is not None:
-        return loads(args.info)
-    filters = command_specific_args(args)
-    for key in ('tab_ids', 'playing', 'close_muted'):
-        filters.pop(key, None)
-    return filters
+        if not flags:
+            return loads(args.info)
+        try:
+            filters = loads(args.info)
+        except ValueError:
+            filters = None
+        if not isinstance(filters, dict):
+            raise ValueError('-info must be a JSON object')
+    else:
+        filters = command_specific_args(args)
+        for key in ('tab_ids', 'playing', 'close_muted'):
+            filters.pop(key, None)
+    return {**filters, **flags}
 
 
 def close_tabs(args):
     api = MultipleMediatorsAPI(create_clients_from_args(args))
 
-    if getattr(args, 'playing', False):
-        tab_ids = list(get_playing_tab_ids(api))
-        if not tab_ids:
-            print_error('No currently playing tabs found')
-            return 1
-    elif getattr(args, 'close_muted', False):
-        tab_ids = list(get_muted_tab_ids(api))
-        if not tab_ids:
-            print_error('No muted tabs found')
-            return 1
-    elif query_info := close_query_info(args):
+    try:
+        query_info = close_query_info(args)
+    except ValueError as e:
+        print_error(str(e))
+        return 1
+    if query_info:
         if args.tab_ids:
             print_error('Specify either tab IDs or query filters, not both')
             return 1
         tab_ids = list(get_query_tab_ids(api, query_info))
         if not tab_ids:
+            only_flag = args.info is None and len(query_info) == 1
             patterns = query_info.get('url') if isinstance(query_info, dict) else None
             if isinstance(patterns, str):
                 patterns = [patterns]
-            if patterns:
+            if only_flag and getattr(args, 'playing', False):
+                print_error('No currently playing tabs found')
+            elif only_flag and getattr(args, 'close_muted', False):
+                print_error('No muted tabs found')
+            elif patterns:
                 print_error('No matching tabs found for -url %s' % ' '.join(patterns))
             else:
                 print_error('No matching tabs found')
@@ -772,6 +788,124 @@ def query_tabs(args):
     api = MultipleMediatorsAPI(create_clients_from_args(args))
     for tab in api.query_tabs(queryInfo):
         print(tab)
+
+
+def tab_group_requests(args, clients):
+    action = args.group_action
+    properties = {key: value for key in ('title', 'color', 'collapsed')
+                  if (value := getattr(args, key, None)) is not None}
+    if not clients:
+        raise ValueError('No browser clients available')
+
+    if action == 'list':
+        if args.window is None:
+            return [(client, {'action': action}) for client in clients.values()]
+        if not re.fullmatch(r'[A-Za-z]\.\d+', args.window):
+            raise ValueError('Expected a window ID in <client>.<window> format')
+        prefix, window = args.window.split('.')
+        return [(clients[prefix], {'action': action, 'window_id': int(window)})]
+
+    if action == 'update':
+        if not is_tab_id(args.group_id):
+            raise ValueError('Expected a group ID in <client>.<window>.<group> format')
+        if not properties:
+            raise ValueError('Specify a title, color, or collapsed state to update')
+        prefix, window, group = args.group_id.split('.')
+        return [(clients[prefix], {'action': action, 'window_id': int(window),
+                                   'group_id': int(group), 'properties': properties})]
+
+    ids = args.tab_ids or split_tab_ids(read_stdin())
+    if not ids or any(not is_tab_id(tab) for tab in ids):
+        raise ValueError('Provide tab IDs in <client>.<window>.<tab> format')
+    if action == 'create' and not args.title.strip():
+        raise ValueError('Group title must not be empty')
+    batches = {}
+    for tab in ids:
+        prefix, window, tab_id = tab.split('.')
+        batches.setdefault((prefix, int(window)), {})[int(tab_id)] = None
+    if len(batches) > 1 and not args.per_window:
+        raise ValueError('Tabs belong to multiple browser windows. Use --per-window to process them separately.')
+    requests = []
+    for (prefix, window), tab_ids in batches.items():
+        request = {'action': action, 'window_id': window, 'tab_ids': list(tab_ids)}
+        if action == 'create':
+            request['properties'] = properties
+        requests.append((clients[prefix], request))
+    return requests
+
+
+def preview_tab_groups(requests, as_json):
+    plans = []
+    for api, request in requests:
+        window_id = request['window_id']
+        requested = [api.prefix_tab(f'{window_id}.{tab}') for tab in request['tab_ids']]
+        available = get_query_tab_ids(api, {'windowId': window_id, 'groupId': -1, 'pinned': False})
+        blocked = [tab for tab in requested if tab not in available]
+        if blocked:
+            raise ValueError('Unavailable, pinned, or already grouped tabs: ' + ', '.join(blocked))
+        if request['properties'].get('collapsed'):
+            active = get_query_tab_ids(api, {'windowId': window_id, 'active': True})
+            if active.intersection(requested):
+                raise ValueError('Select a tab outside the group before collapsing it')
+        plans.append({'window': api.prefix_tab(str(window_id)), 'tabs': requested,
+                      **request['properties']})
+    if as_json:
+        print_json(plans)
+    else:
+        for plan in plans:
+            title = ' '.join(plan['title'].split())
+            state = 'collapsed' if plan.get('collapsed') else 'expanded'
+            print('\t'.join((plan['window'], title, plan.get('color', 'default'),
+                             state, ' '.join(plan['tabs']))))
+
+
+def manage_tab_groups(args):
+    clients = {api._prefix[:-1]: api for api in create_clients_from_args(args)}
+    try:
+        requests = tab_group_requests(args, clients)
+        if getattr(args, 'dry_run', False):
+            preview_tab_groups(requests, args.json)
+            return 0
+    except KeyError as error:
+        print_error(f'No browser client available for {error.args[0]}')
+        return 1
+    except (OSError, ValueError, RuntimeError) as error:
+        print_error(str(error))
+        return 1
+
+    results = []
+    failed = False
+    for api, request in requests:
+        response = api.tab_group_command(request)
+        if not response['ok']:
+            failed = True
+            window = request.get('window_id')
+            target = api.prefix_tab(str(window)) if window is not None else api._prefix[:-1]
+            detail = f'{target}: {response["error"]}'
+            if 'groupId' in response:
+                group_id = api.prefix_tab(f'{window}.{response["groupId"]}')
+                detail += f' (created group {group_id})'
+            print_error(detail)
+            if args.group_action != 'list':
+                break
+            continue
+        if args.group_action == 'ungroup':
+            results.extend(api.prefix_tab(f'{request["window_id"]}.{tab}') for tab in response['tabIds'])
+            continue
+        groups = response['groups'] if args.group_action == 'list' else [response['group']]
+        results.extend({**group, 'id': api.prefix_tab(f'{group["windowId"]}.{group["id"]}')}
+                       for group in groups)
+    if args.json:
+        print_json(results)
+    elif args.group_action == 'ungroup':
+        for tab in results:
+            print(tab)
+    else:
+        for group in results:
+            title = ' '.join(group['title'].split())
+            state = 'collapsed' if group['collapsed'] else 'expanded'
+            print('\t'.join((group['id'], title, group['color'], state, str(group['tabCount']))))
+    return int(failed)
 
 
 def index_tabs(args):
@@ -1075,63 +1209,42 @@ def show_clients(args):
 def install_mediator(args):
     bruvtab_logger.info('Installing mediators')
     mediator_path = which('bruvtab_mediator')
-    if is_windows():
+    windows = is_windows()
+    if windows:
         mediator_path = make_windows_path_double_sep(mediator_path)
 
-    native_app_manifests = [
-        ('mediator/firefox_mediator.json',
-         '~/.mozilla/native-messaging-hosts/bruvtab_mediator.json'),
-        ('mediator/chromium_mediator.json',
-         '~/.config/chromium/NativeMessagingHosts/bruvtab_mediator.json'),
-        ('mediator/chromium_mediator.json',
-         '~/.config/google-chrome/NativeMessagingHosts/bruvtab_mediator.json'),
-        ('mediator/chromium_mediator.json',
-         '~/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts/bruvtab_mediator.json'),
-    ]
+    host_dirs = native_messaging_host_dirs()
+    selected_browsers = host_dirs if args.browser == 'all' else (args.browser,)
+    browsers_by_dir = {}
+    for browser in selected_browsers:
+        browsers_by_dir.setdefault(host_dirs[browser], browser)
 
-    # Filter by requested browser; default is chrome to avoid touching Firefox
-    # on systems where its path may be read-only (e.g., NixOS managed setups).
-    browser_token = None
-    if getattr(args, 'browser', None) and args.browser != 'all':
-        browser_map = {
-            'firefox': 'mozilla',
-            'chromium': 'chromium',
-            'chrome': 'google-chrome',
-            'brave': 'Brave-Browser',
-        }
-        browser_token = browser_map.get(args.browser)
-        native_app_manifests = [
-            (src, dst) for (src, dst) in native_app_manifests if browser_token in dst
-        ]
+    windows_registrations = {
+        'firefox': register_native_manifest_windows_firefox,
+        'chrome': register_native_manifest_windows_chrome,
+        'brave': register_native_manifest_windows_brave,
+    }
 
-    if args.tests:
-        tests_targets = [
-            ('mediator/chromium_mediator_tests.json',
-             '~/.config/chromium/NativeMessagingHosts/bruvtab_mediator.json'),
-            ('mediator/chromium_mediator_tests.json',
-             '~/.config/google-chrome/NativeMessagingHosts/bruvtab_mediator.json'),
-        ]
-        if browser_token:
-            tests_targets = [(s, d) for (s, d) in tests_targets if browser_token in d]
-        native_app_manifests.extend(tests_targets)
-
-    for filename, destination in native_app_manifests:
-        destination = os.path.expanduser(os.path.expandvars(destination))
+    for directory, browser in browsers_by_dir.items():
+        if browser == 'firefox':
+            filename = 'mediator/firefox_mediator.json'
+        elif args.tests and browser in ('chromium', 'chrome'):
+            filename = 'mediator/chromium_mediator_tests.json'
+        else:
+            filename = 'mediator/chromium_mediator.json'
+        directory = os.path.expanduser(os.path.expandvars(directory))
+        destination = os.path.join(directory, 'bruvtab_mediator.json')
         template = resources.files('bruvtab').joinpath(filename).read_text(encoding='utf8')
         manifest = template.replace(r'$PWD/bruvtab_mediator.py', mediator_path)
         bruvtab_logger.info('Installing template %s into %s', filename, destination)
         print_info('Installing mediator manifest %s' % destination)
 
-        os.makedirs(os.path.dirname(destination), exist_ok=True)
-        with open(destination, 'w') as file_:
+        os.makedirs(directory, exist_ok=True)
+        with open(destination, 'w', encoding='utf8') as file_:
             file_.write(manifest)
 
-        if is_windows() and 'mozilla' in destination:
-            register_native_manifest_windows_firefox(destination)
-        if is_windows() and 'chrome' in destination:
-            register_native_manifest_windows_chrome(destination)
-        if is_windows() and 'Brave' in destination:
-            register_native_manifest_windows_brave(destination)
+        if windows and browser in windows_registrations:
+            windows_registrations[browser](destination)
 
     print_info('Firefox extension is bundled in the BruvTab package output.')
     print_info('Chrome extension is bundled in the BruvTab package output.')
@@ -1317,7 +1430,17 @@ def add_tab_query_arguments(parser):
                                    help='the position of the tabs within their windows.')
     parser.add_argument('-info', type=str,
                                    help='the queryInfo parameter as outlined here: https://developer.chrome.com/extensions/tabs#method-query. '
-                                        'All other query arguments are ignored if this argument is present.')
+                                        'All other query arguments are ignored if this argument is present, '
+                                        'except --playing and --muted of the "close" command.')
+
+
+def add_tab_group_properties(parser, *, require_title=False):
+    parser.add_argument('--title', required=require_title, help='Visible name of the tab group')
+    parser.add_argument('--color', choices=('grey', 'blue', 'red', 'yellow', 'green',
+                                           'pink', 'purple', 'cyan', 'orange'))
+    state = parser.add_mutually_exclusive_group()
+    state.add_argument('--collapsed', dest='collapsed', action='store_const', const=True)
+    state.add_argument('--expanded', dest='collapsed', action='store_const', const=False)
 
 
 def build_parser():
@@ -1356,6 +1479,24 @@ def build_parser():
     parser_list_tabs.add_argument('--muted', action='store_true', default=False,
                                   help='Only list tabs that are muted')
 
+    parser_tab_groups = subparsers.add_parser('group', help='Manage native browser tab groups')
+    group_actions = parser_tab_groups.add_subparsers(dest='group_action', required=True)
+    parser_tab_groups.set_defaults(func=manage_tab_groups)
+    group_create = group_actions.add_parser('create', help='Create a named group from tab IDs')
+    group_ungroup = group_actions.add_parser('ungroup', help='Remove tabs from groups')
+    for group_action in (group_create, group_ungroup):
+        group_action.add_argument('tab_ids', nargs='*', help='Tab IDs from arguments or stdin').completer = complete_tab_ids
+        group_action.add_argument('--per-window', action='store_true',
+                                  help='Process tabs from each window separately')
+    add_tab_group_properties(group_create, require_title=True)
+    group_create.add_argument('--dry-run', action='store_true',
+                              help='Show selected tabs and proposed groups without changing them')
+    group_list = group_actions.add_parser('list', help='List native tab groups')
+    group_list.add_argument('--window', help='Restrict listing to <client>.<window>')
+    group_update = group_actions.add_parser('update', help='Rename, color, expand or collapse a group')
+    group_update.add_argument('group_id', help='Group ID from group list')
+    add_tab_group_properties(group_update)
+
     parser_close_tabs = subparsers.add_parser(
         'close',
         help='Close specified tab IDs. Tab IDs should be in the following format: '
@@ -1367,9 +1508,9 @@ def build_parser():
     parser_close_tabs_ids = parser_close_tabs.add_argument('tab_ids', type=str, nargs='*',
                                                            help='Tab IDs to close')
     parser_close_tabs.add_argument('--playing', action='store_true', default=False,
-                                   help='Close all currently audible tabs')
+                                   help='Close the currently audible tabs (that match the other filters, if any)')
     parser_close_tabs.add_argument('--muted', dest='close_muted', action='store_true', default=False,
-                                   help='Close all muted tabs')
+                                   help='Close the muted tabs (that match the other filters, if any)')
     add_tab_query_arguments(parser_close_tabs)
 
     parser_activate_tab = subparsers.add_parser(
