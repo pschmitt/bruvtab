@@ -4,7 +4,7 @@ BruvTab is a browser extension that lets users control their browser tabs from t
 
 BruvTab does not collect, sell, share, or transmit user data to the developer or to any third-party service.
 
-The extension may access browser tab information, including tab IDs, titles, URLs, active tab state, and window state, only to provide its tab-management features. When the user explicitly runs related CLI commands, BruvTab may also read page text, page HTML, words from a page, capture a screenshot of the visible tab or the full page, or save the page as a PDF.
+The extension may access browser tab information, including tab IDs, titles, URLs, active tab state, tab groups (names, colors and their tabs), and window state, only to provide its tab-management features. When the user explicitly runs related CLI commands, BruvTab may also read page text, page HTML, words from a page, capture a screenshot of the visible tab or the full page, or save the page as a PDF.
 
 In Chromium-based browsers, BruvTab uses the browser's debugger access for full-page screenshots and PDFs, for closing tabs that ask for confirmation, and for streaming a tab's console messages and network events. Console and network events can contain sensitive information, such as request URLs and headers. They are only read from the tab the user names, and only while the related command runs.
 
