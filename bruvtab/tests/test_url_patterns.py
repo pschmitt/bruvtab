@@ -1,10 +1,11 @@
 from argparse import ArgumentTypeError
 from io import StringIO
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
+from bruvtab.api import MultipleMediatorsAPI
 from bruvtab.api import QueryError
 from bruvtab.api import SingleMediatorAPI
 from bruvtab.main import url_pattern
@@ -108,3 +109,21 @@ class TestUrlPatternCli(WithMediator):
 
         assert result == 1
         print_error.assert_called_once_with('No matching tabs found for -url *://x.example.com/*')
+
+
+class TestMultipleMediatorsQueryErrors(TestCase):
+    def _query(self, *results):
+        apis = [Mock(ready=True) for _ in results]
+        for api, result in zip(apis, results):
+            api.query_tabs_safe.side_effect = [result]
+        return MultipleMediatorsAPI(apis).query_tabs({'url': ['x']})
+
+    def test_one_refusal_keeps_the_other_tabs(self):
+        with patch('sys.stderr', new_callable=StringIO) as stderr:
+            tabs = self._query(['a.1.1\tt\tu'], QueryError('b. refused'))
+        assert tabs == ['a.1.1\tt\tu']
+        assert stderr.getvalue() == 'Warning: b. refused\n'
+
+    def test_all_refusals_fail(self):
+        with pytest.raises(QueryError, match='a. refused\nb. refused'):
+            self._query(QueryError('a. refused'), QueryError('b. refused'))

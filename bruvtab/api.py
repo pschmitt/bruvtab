@@ -487,12 +487,23 @@ class MultipleMediatorsAPI(object):
         return [api.get_active_tabs(args) for api in self._apis]
 
     def query_tabs(self, args, print_error=False):
-        functions = [partial(api.query_tabs_safe, args, print_error)
-                     for api in self.ready_apis]
+        def query(api):
+            try:
+                return api.query_tabs_safe(args, print_error), None
+            except QueryError as e:
+                return [], e
+
+        functions = [partial(query, api) for api in self.ready_apis]
         if not functions:
             return []
-        tabs = sum(call_parallel(functions), [])
-        return tabs
+        results = call_parallel(functions)
+        errors = [error for _, error in results if error]
+        # One browser refusing the query must not hide the tabs of the others
+        if len(errors) == len(results):
+            raise QueryError('\n'.join(str(error) for error in errors))
+        for error in errors:
+            print('Warning: %s' % error, file=sys.stderr)
+        return sum((tabs for tabs, _ in results), [])
 
     def list_tabs(self, args, print_error=False):
         functions = [partial(api.list_tabs_safe, args, print_error)

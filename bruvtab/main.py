@@ -1347,7 +1347,7 @@ OPAQUE_URL_SCHEMES = ('about', 'blob', 'data', 'javascript', 'mailto', 'urn', 'v
 def url_pattern(pattern: str) -> str:
     """Turn a -url argument into a valid browser match pattern.
 
-    A missing scheme matches any scheme and a missing path matches any path,
+    A missing scheme matches http and https and a missing path any path,
     so 'example.com' becomes '*://example.com/*'.  A misplaced '*' in the
     host, which the browser would reject, is refused with an explanation.
     Anything else is left for the browser to judge.
@@ -1419,7 +1419,7 @@ def add_tab_query_arguments(parser):
                                    help='match page titles against a pattern.')
     parser.add_argument('-url', type=url_pattern, action='append',
                                    help='match tabs against one or more URL patterns, e.g. "example.com" '
-                                        '(any scheme, any path), "*.example.com" (also subdomains) or '
+                                        '(http or https, any path), "*.example.com" (also subdomains) or '
                                         '"https://example.com/docs/*". Fragment identifiers are not matched. '
                                         'See https://developer.chrome.com/docs/extensions/develop/concepts/match-patterns')
     parser.add_argument('-windowId', type=int,
