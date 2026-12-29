@@ -6,6 +6,8 @@
 * Add `bruvtab group create`, `list`, `update` and `ungroup` to manage native tab groups. This needs the new `tabGroups` permission, which Chromium may ask you to accept
 * Fix `bruvtab close --playing` and `--muted` ignoring the query filters (`-url`, `-title`, ...) and tab IDs given with them, and closing every audible or muted tab
 * Install native messaging manifests in the macOS locations used by Chrome, Brave, Chromium, and Firefox
+* `-url` patterns may leave out the scheme and the path: `example.com` now means `*://example.com/*`.  A misplaced `*` in the host is refused with an explanation and an example
+* Fix a query the browser rejects, such as an invalid URL pattern, hanging for 9 seconds, restarting the mediator and making `bruvtab close` try to close a tab called `<ERROR>`; the browser's error message is shown instead
 
 ## [2.1.1] - 2026-12-29
 

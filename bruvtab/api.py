@@ -65,6 +65,10 @@ class HttpClient:
             return response.read().decode('utf8')
 
 
+class QueryError(Exception):
+    """The browser could not run a tab query; the message says why."""
+
+
 class StartupTimeout(BaseException):
     pass
 
@@ -256,7 +260,15 @@ class SingleMediatorAPI(object):
                 return []
 
         result = self._get('/query_tabs/%s' % encode_query(json.dumps(query)))
+        if result == '<ERROR>':
+            raise QueryError('The mediator of client %s failed or the browser did not answer the query; '
+                             'see /tmp/bruvtab_mediator.log (for a sandboxed browser such as a Flatpak, '
+                             'the browser\'s own temporary directory)' % self._prefix)
         lines = result.splitlines()[:MAX_NUMBER_OF_TABS]
+        for line in lines:
+            if line.startswith('ERROR\t'):
+                raise QueryError('The browser of client %s refused the query: %s'
+                                 % (self._prefix, line[len('ERROR\t'):]))
         return self.prefix_tabs(lines)
 
     def query_tabs_safe(self, args, print_error=False):
@@ -475,12 +487,23 @@ class MultipleMediatorsAPI(object):
         return [api.get_active_tabs(args) for api in self._apis]
 
     def query_tabs(self, args, print_error=False):
-        functions = [partial(api.query_tabs_safe, args, print_error)
-                     for api in self.ready_apis]
+        def query(api):
+            try:
+                return api.query_tabs_safe(args, print_error), None
+            except QueryError as e:
+                return [], e
+
+        functions = [partial(query, api) for api in self.ready_apis]
         if not functions:
             return []
-        tabs = sum(call_parallel(functions), [])
-        return tabs
+        results = call_parallel(functions)
+        errors = [error for _, error in results if error]
+        # One browser refusing the query must not hide the tabs of the others
+        if len(errors) == len(results):
+            raise QueryError('\n'.join(str(error) for error in errors))
+        for error in errors:
+            print('Warning: %s' % error, file=sys.stderr)
+        return sum((tabs for tabs, _ in results), [])
 
     def list_tabs(self, args, print_error=False):
         functions = [partial(api.list_tabs_safe, args, print_error)
