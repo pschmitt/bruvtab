@@ -7,7 +7,8 @@
   "extends": [
     "github>pschmitt/ci-workflows//renovate/automerge-non-major",
     "config:recommended",
-    ":semanticCommits"
+    ":semanticCommits",
+    "helpers:pinGitHubActionDigests"
   ],
   "nix": {
     "enabled": true
@@ -17,5 +18,43 @@
     "schedule": [
       "on monday"
     ]
-  }
+  },
+  "packageRules": [
+    {
+      "matchDatasources": [
+        "npm",
+        "pypi"
+      ],
+      "minimumReleaseAge": "3 days",
+      "description": "Updates merge on their own once CI passes, so give the registries time to pull a compromised release. Security updates are not held back."
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "minimumReleaseAge": "7 days",
+      "description": "Third-party actions run with the release secrets: give a bad release time to be noticed."
+    },
+    {
+      "matchPackageNames": [
+        "pschmitt/ci-workflows"
+      ],
+      "pinDigests": false,
+      "description": "The shared reusable workflows (signing, pinning, the release script) are first-party and deliberately track main, like in the other repositories that use them."
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "web-ext CLI that lints and signs the browser extension in the release workflow",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/release\\.yaml$/"
+      ],
+      "matchStrings": [
+        "npm install --global web-ext@(?<currentValue>[0-9.]+)"
+      ],
+      "datasourceTemplate": "npm",
+      "depNameTemplate": "web-ext"
+    }
+  ]
 }

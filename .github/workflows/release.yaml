@@ -166,7 +166,7 @@ jobs:
           node-version: "26"
 
       - name: Install release tooling
-        run: npm install --global web-ext
+        run: npm install --global web-ext@10.10.0
 
       - name: Publish Firefox extension to AMO
         env:
@@ -214,7 +214,7 @@ jobs:
           node-version: "26"
 
       - name: Install release tooling
-        run: npm install --global web-ext
+        run: npm install --global web-ext@10.10.0
 
       - name: Sign Firefox extension for GitHub release
         env:
