@@ -12,6 +12,13 @@
       # browser/packages/metadata.json (the pin-release-assets workflow updates it).
       pins = builtins.fromJSON (builtins.readFile ./browser/packages/metadata.json);
       inherit (pins) version;
+      # The CLI's own version: it is bumped before a release, while the pins only
+      # follow once the signed extensions are published.
+      cliVersion = builtins.head (
+        builtins.match "__version__ = ['\"]([^'\"]+)['\"]" (
+          lib.trim (builtins.readFile ./bruvtab/__version__.py)
+        )
+      );
       chromeCrxVersion = version;
       chromeCrxHash = pins.chromiumSha256;
       firefoxXpiVersion = version;
@@ -46,6 +53,20 @@
     in
     {
       # Linux package builds and checks run on the self-hosted nixbot.
+      circus.consumerBuilds.nixos-config = {
+        repository = "pschmitt/nixos-config";
+        ref = "main";
+        input = "bruvtab";
+        follows = [
+          "nixpkgs"
+        ];
+        packages.aarch64-linux = [
+          "bruvtab"
+          "firefoxAddon"
+          "chromeCrx"
+        ];
+      };
+
       hydraJobs = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system: {
         packages = self.packages.${system} or { };
         checks = self.checks.${system} or { };
@@ -71,7 +92,7 @@
           '';
           bruvtab = py.buildPythonApplication {
             pname = "bruvtab";
-            inherit version;
+            version = cliVersion;
             format = "pyproject";
             src = projectSource;
 

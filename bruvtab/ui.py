@@ -24,20 +24,20 @@ def stderr_supports_rich() -> bool:
 
 def print_info(message: str) -> None:
     if stdout_supports_rich():
-        stdout_console.print(message, style='green')
+        stdout_console.print(message, style='green', markup=False, emoji=False)
         return
     print(message)
 
 
 def print_warning(message: str) -> None:
     if stderr_supports_rich():
-        stderr_console.print(message, style='yellow')
+        stderr_console.print(message, style='yellow', markup=False, emoji=False)
         return
     print(message, file=sys.stderr)
 
 
 def print_error(message: str) -> None:
     if stderr_supports_rich():
-        stderr_console.print(message, style='bold red')
+        stderr_console.print(message, style='bold red', markup=False, emoji=False)
         return
     print(message, file=sys.stderr)
