@@ -12,6 +12,13 @@
       # browser/packages/metadata.json (the pin-release-assets workflow updates it).
       pins = builtins.fromJSON (builtins.readFile ./browser/packages/metadata.json);
       inherit (pins) version;
+      # The CLI's own version: it is bumped before a release, while the pins only
+      # follow once the signed extensions are published.
+      cliVersion = builtins.head (
+        builtins.match "__version__ = ['\"]([^'\"]+)['\"]" (
+          lib.trim (builtins.readFile ./bruvtab/__version__.py)
+        )
+      );
       chromeCrxVersion = version;
       chromeCrxHash = pins.chromiumSha256;
       firefoxXpiVersion = version;
@@ -85,7 +92,7 @@
           '';
           bruvtab = py.buildPythonApplication {
             pname = "bruvtab";
-            inherit version;
+            version = cliVersion;
             format = "pyproject";
             src = projectSource;
 
