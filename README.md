@@ -1,267 +1,95 @@
 <p align="center">
-
-  <img src="https://raw.githubusercontent.com/pschmitt/bruvtab/main/.github/logo.png" alt="BruvTab logo" width="160">
+  <img src="https://raw.githubusercontent.com/pschmitt/bruvtab/main/.github/logo.png" width="160" alt="BruvTab">
 </p>
 
-# BruvTab
+<p align="center">
+  <a href="https://build.brkn.lol/badge/bruvtab"><img src="https://build.brkn.lol/badge/bruvtab.svg" alt="circus"></a>
+  <a href="https://pypi.org/project/bruvtab/"><img src="https://img.shields.io/pypi/v/bruvtab" alt="PyPI"></a>
+  <a href="https://addons.mozilla.org/en-US/firefox/addon/469b5c80160a48cda84c/"><img src="https://img.shields.io/amo/v/469b5c80160a48cda84c" alt="Mozilla Add-on"></a>
+  <a href="https://chromewebstore.google.com/detail/bruvtab/bkifkhiemhgpnomgdcbcbkifekkecnhk"><img src="https://img.shields.io/chrome-web-store/v/bkifkhiemhgpnomgdcbcbkifekkecnhk" alt="Chrome Web Store"></a>
+</p>
 
-![GitHub](https://img.shields.io/github/license/pschmitt/bruvtab) [![circus](https://build.brkn.lol/badge/bruvtab.svg)](https://build.brkn.lol/badge/bruvtab)
-![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/pschmitt/bruvtab)
-[![PyPI version](https://badge.fury.io/py/bruvtab.svg)](https://badge.fury.io/py/bruvtab)
-[![Mozilla Add-on](https://img.shields.io/amo/v/469b5c80160a48cda84c)](https://addons.mozilla.org/en-US/firefox/addon/469b5c80160a48cda84c/)
+<h1 align="center">BruvTab</h1>
 
-Control your browser's tabs from the terminal.
+<p align="center">
+  Control your browser's tabs from the terminal, in Firefox, Chrome, Chromium
+  and Brave.
+</p>
 
-BruvTab is a fork of [brotab](https://github.com/balta2ar/brotab), originally created by Yuri Bochkarev.
+BruvTab is a command-line tool plus a browser extension. The two talk through
+the browser's native messaging, so tab data stays on your machine. It is a fork
+of [brotab](https://github.com/balta2ar/brotab) by Yuri Bochkarev.
 
 ## Features
 
-* **Cross-browser**: Support for Firefox, Chrome, Chromium, and Brave.
-* **Unified interface**: List and manage tabs from multiple browsers in a single view.
-* **Scriptable**: Ideal for use with `fzf`, `rofi`, or custom shell scripts.
-* **JSON support**: Global `--json` flag with pretty output and terminal colors.
-* **Search & Index**: Index tab contents and search them using SQLite FTS5.
-* **Rich Output**: Colorized help and tables using the `rich` library.
-* **Close confirmations**: On Chromium, BruvTab can close tabs that ask for confirmation using debugger access. Unsaved changes may be lost.
-* **Chromium debugging**: Capture full-page screenshots and PDFs, or stream a tab's console and network events.
+- **One list for all browsers**: every tab has an ID such as `a.123.456`
+  (client, window, tab) that the other commands accept.
+- **Filters** by title, URL pattern and state (audible, muted, pinned, ...) for
+  `query` and `close`. See [docs/usage.md](docs/usage.md).
+- **Script-friendly output**: `list` prints a table in a terminal, tab-separated
+  lines in a pipe and JSON with `--json`. [shell/](shell/) has `fzf` and `rofi`
+  examples.
+- **Bulk editing**: `bruvtab move` opens the tab list in your editor to reorder,
+  move or close tabs.
+- **Tab groups**: create, list, update and dissolve the browser's native groups.
+  See [docs/tab-groups.md](docs/tab-groups.md).
+- **Page content**: get the text, HTML or words of a tab, and search indexed
+  tabs with SQLite FTS5.
+- **Screenshots** of the visible tab, plus full-page screenshots and PDFs in
+  Chromium-based browsers.
+- **Console and network events** of a tab as JSON lines, in Chromium-based
+  browsers.
 
-## Usage
+## Install
 
-For Chromium tabs, `bruvtab screenshot TAB --full-page --raw > page.png`
-captures the whole page, and `bruvtab pdf TAB -o page.pdf` saves a PDF.
-Use `bruvtab console TAB` or `bruvtab network TAB` to stream events as JSON
-lines until Ctrl-C; `--duration SECONDS` stops automatically. These commands
-require the Chromium extension's debugger permission.
-
-```txt
-Usage: bruvtab [-h] [--target TARGET_HOSTS] [--json]
-               {move,list,group,close,activate,active,screenshot,search,query,index,new,open,navigate,update,words,text,html,dup,windows,clients,install} ...
-
-bruvtab (bruvtab = Browser Tabs) is a command-line tool that helps you manage browser tabs. It
-can help you list, close, reorder, open and activate your tabs.
-
-Positional Arguments:
-  {move,list,group,close,activate,active,screenshot,search,query,index,new,open,navigate,update,words,text,html,dup,windows,clients,install}
-    move                move tabs around. This command lists available tabs and runs the editor.
-                        In the editor you can 1) reorder tabs -- tabs will be moved in the
-                        browser 2) delete tabs -- tabs will be closed 3) change window ID of the
-                        tabs -- tabs will be moved to specified windows
-    list                list available tabs. The command will request all available clients
-                        (browser plugins, mediators), and will display browser tabs in the
-                        following format: "<prefix>.<window_id>.<tab_id><Tab>Page title<Tab>URL"
-    group               Manage native browser tab groups.
-    close               close specified tab IDs. Tab IDs should be in the following format:
-                        "<prefix>.<window_id>.<tab_id>". You can use "list" command to obtain tab
-                        IDs (first column)
-    activate            activate given tab ID. Tab ID should be in the following format:
-                        "<prefix>.<window_id>.<tab_id>"
-    active              display active tab for each client/window in the following format:
-                        "<prefix>.<window_id>.<tab_id>"
-    screenshot          return base64 screenshot in json object with keys: 'data' (base64 png),
-                        'tab' (tab id of visible tab), 'window' (window id of visible tab), 'api'
-                        (prefix of client api). Optionally target a specific tab ID.
-    search              Search across your indexed tabs using sqlite fts5 plugin.
-    query               Filter tabs using chrome.tabs api.
-    index               Index the text from browser's tabs. Text is put into sqlite fts5 table.
-    new                 open new tab with the Google search results of the arguments that follow.
-                        One positional argument is required: <prefix>.<window_id> OR <client>. If
-                        window_id is not specified, URL will be opened in the active window of
-                        the specifed client
-    open                open URLs from the stdin (one URL per line). One positional argument is
-                        required: <prefix>.<window_id> OR <client>. If window_id is not
-                        specified, URL will be opened in the active window of the specifed
-                        client. If window_id is 0, URLs will be opened in new window.
-    navigate            navigate to URLs. There are two ways to specify tab ids and URLs: 1.
-                        stdin: lines with pairs of "tab_id<tab>url" 2. arguments: bruvtab
-                        navigate <tab_id> "<url>", e.g. bruvtab navigate b.20.1
-                        "https://google.com" stdin has the priority.
-    update              Update tabs state, e.g. URL. There are two ways to specify updates: 1.
-                        stdin, pass JSON of the form: [{"tab_id": "b.20.130", "properties":
-                        {"url": "http://www.google.com"}}] Where "properties" can be anything
-                        defined here:
-                        https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/AP
-                        I/tabs/update Example: echo '[{"tab_id":"a.2118.2156",
-                        "properties":{"url":"https://google.com"}}]' | bruvtab update 2.
-                        arguments, e.g.: bruvtab update -tabId b.1.862
-                        -url="http://www.google.com" +muted
-    words               show sorted unique words from all active tabs of all clients or from
-                        specified tabs. This is a helper for webcomplete plugin that helps
-                        complete words from the browser
-    text                show text from all tabs or from specified tabs
-    html                show html from all tabs or from specified tabs
-    dup                 display reminder on how to show duplicate tabs using command-line tools
-    windows             display available prefixes and window IDs, along with the number of tabs
-                        in every window
-    clients             display available browser clients (mediators), their prefixes and address
-                        (host:port), native app PIDs, and browser names
-    install             configure browser settings to use bruvtab mediator (native messaging app)
-
-Options:
-  -h, --help            show this help message and exit
-  --target TARGET_HOSTS
-                        Target hosts IP:Port
-  --json                Pretty JSON output (colored on terminals)
-```
-
-## Installation
-
-### Standard (`uv`)
-
-1. Install command-line client:
-
-```bash
+```sh
 uv tool install bruvtab
+bruvtab install --browser all   # register BruvTab with your browsers
 ```
 
-2. Install native app manifests:
+Then add the extension from
+[Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/469b5c80160a48cda84c/)
+or the
+[Chrome Web Store](https://chromewebstore.google.com/detail/bruvtab/bkifkhiemhgpnomgdcbcbkifekkecnhk).
 
-```bash
-bruvtab install
+Single browsers, signed downloads and shell completions are covered in
+[docs/install.md](docs/install.md), NixOS and Home Manager in
+[docs/nix.md](docs/nix.md).
+
+## Quick start
+
+```sh
+bruvtab clients                            # connected browsers
+bruvtab list                               # all tabs
+bruvtab list github                        # tabs with "github" in title or URL
+bruvtab activate --focused a.123.456       # switch to a tab
+bruvtab open https://example.com           # open a URL
+bruvtab query -url example.com             # tabs of one site
+bruvtab close -url example.com             # close them
+bruvtab screenshot --raw > page.png        # capture the visible tab
 ```
 
-This installs the Chrome manifest by default. On macOS, Chrome and Brave
-share that manifest. Use `bruvtab install --browser firefox`,
-`--browser chromium`, or `--browser brave` to select a browser, or
-`bruvtab install --browser all` to install all supported manifests.
+Run `bruvtab COMMAND --help` for all options of a command.
 
-3. Install Browser extension:
+## Documentation
 
-* **Firefox**: Prefer the signed XPI attached to each GitHub release, or use the flake's self-hosted XPI output (`firefoxAddon`, alias `firefoxXpi`). The release workflow publishes listed AMO builds and signs separate self-distributed XPIs for GitHub releases.
-* **Chrome/Brave/Chromium**: Prefer the Chrome Web Store build once published. The release workflow also uploads Chrome CRX/ZIP artifacts and a self-hosted update manifest to GitHub releases.
+| Topic | |
+| --- | --- |
+| [Install](docs/install.md) | Native manifests, extension downloads, shell completions |
+| [NixOS and Home Manager](docs/nix.md) | Flake packages and extension setup |
+| [Usage](docs/usage.md) | Commands, tab IDs, filters, page content, screenshots, debugging |
+| [Tab groups](docs/tab-groups.md) | Create and manage native tab groups |
+| [Development](docs/development.md) | Setup and tests |
+| [Privacy](PRIVACY.md) | What the extension reads and where it goes |
+| [Changelog](CHANGELOG.md) | Release notes |
 
-### Native tab groups
+## Related projects
 
-The grouping commands need a compatible CLI, native mediator, and browser
-extension. The extension requires the `tabGroups` permission. When
-upgrading from an earlier release on Chromium, accept the new tab-group
-permission if the browser prompts you.
-
-```bash
-bruvtab group create --title Reading --color blue a.123.456 a.123.789
-bruvtab group list --json
-bruvtab group update a.123.42 --collapsed
-bruvtab group ungroup a.123.456 a.123.789
-```
-
-Use tab IDs from `bruvtab list` or `bruvtab query`, and use group IDs from
-`bruvtab group list`. `group create` and `group ungroup` also accept tab IDs
-from stdin. Specify `--per-window` for input spanning multiple windows.
-
-```bash
-bruvtab query -url 'https://chatgpt.com/*' | cut -f1 | \
-  bruvtab group create --title ChatGPT --per-window --dry-run
-```
-
-Each group is created within its own window. Creation protects pinned tabs,
-split views, and tabs already in a group. Select a tab outside a group
-before collapsing it. If naming fails after creation, use the reported
-group ID with `group update` to finish the operation.
-
-### Shell completions
-
-BruvTab ships dynamic completions for **bash** and **zsh** via `argcomplete`.
-
-For `pipx`, `uv tool`, or `pip` installs, enable them in your shell:
-
-```bash
-eval "$(register-python-argcomplete --shell bash bruvtab)"
-eval "$(register-python-argcomplete --shell zsh bruvtab)"
-```
-
-The Nix package installs completion files into the standard locations:
-
-* `share/bash-completion/completions/bruvtab`
-* `share/zsh/site-functions/_bruvtab`
-
-### NixOS / Home Manager
-
-Add `bruvtab` as an input to your flake. For Chromium/Home Manager, you can either pin the packaged CRX from the flake output or point Chrome at the published update manifest URL.
-
-Using the packaged CRX directly:
-
-```nix
-{ config, pkgs, inputs, ... }:
-let
-  bruvtabPkg = inputs.bruvtab.packages.${pkgs.system}.bruvtab;
-  bruvtabCrx = inputs.bruvtab.packages.${pkgs.system}.chromeCrx;
-  bruvtabFirefoxAddon = inputs.bruvtab.packages.${pkgs.system}.firefoxAddon;
-  # The Extension ID is calculated from the private key generated during build
-  extensionId = builtins.readFile "${bruvtabCrx}/extension-id";
-in
-{
-  programs.firefox.profiles.default.extensions.packages = [
-    bruvtabFirefoxAddon
-  ];
-
-  programs.chromium = {
-    enable = true;
-    extensions = [
-      {
-        id = extensionId;
-        crxPath = "${bruvtabCrx}/bruvtab.crx";
-        inherit (bruvtabPkg) version;
-      }
-    ];
-    nativeMessagingHosts = [ bruvtabPkg ];
-  };
-}
-```
-
-Using the published update manifest URL for auto-updates from GitHub releases:
-
-```nix
-{
-  programs.chromium.extensions = [
-    {
-      id = "edpgjheobdplebiikjgjgpmonakingef";
-      updateUrl = "https://github.com/pschmitt/bruvtab/releases/latest/download/bruvtab-chrome-updates.xml";
-    }
-  ];
-}
-```
-
-## Development
-
-### Setup
-
-```bash
-# Setup virtual environment and install dependencies
-uv sync --all-extras
-```
-
-```bash
-# Install native manifests for testing
-bruvtab install --tests
-```
-
-### Testing
-
-Run all tests:
-
-```bash
-just test-all
-```
-
-Or run individual suites:
-
-```bash
-just unit-test
-just smoke-test
-just integration-test  # Requires Docker
-```
-
-## Related Projects
-
-* [TabFS](https://github.com/osnr/TabFS) -- mounts tabs info a filesystem using FUSE
-* [dudetab](https://github.com/CRImier/dudetab) -- collection of useful scripts on top of bruvtab
-* [ulauncher-bruvtab](https://github.com/brpaz/ulauncher-bruvtab) -- Ulauncher extension for bruvtab
-* [cmp-bruvtab](https://github.com/pschmitt/cmp-bruvtab) -- bruvtab completion for nvim-cmp
-
-## Authors
-
-* **Philipp Schmitt** ([@pschmitt](https://github.com/pschmitt)) - Maintainer
-* **Yuri Bochkarev** ([@balta2ar](https://github.com/balta2ar)) - Original Creator
+- [TabFS](https://github.com/osnr/TabFS): mounts tabs as a filesystem using FUSE
+- [dudetab](https://github.com/CRImier/dudetab): collection of useful scripts on top of bruvtab
+- [ulauncher-bruvtab](https://github.com/brpaz/ulauncher-bruvtab): Ulauncher extension for bruvtab
+- [cmp-bruvtab](https://github.com/pschmitt/cmp-bruvtab): bruvtab completion for nvim-cmp
 
 ## License
 
-MIT
+[MIT](LICENSE)
