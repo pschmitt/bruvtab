@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 * New BruvTab logo: a browser tab wearing sunglasses
+* Add `bruvtab group create`, `list`, `update` and `ungroup` to manage native tab groups. This needs the new `tabGroups` permission, which Chromium may ask you to accept
 
 ## [2.1.1] - 2026-12-29
 
