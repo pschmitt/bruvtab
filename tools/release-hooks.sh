@@ -1,7 +1,4 @@
 # shellcheck shell=bash
-# Circus builds Bruvtab on x86_64 only.
-export RELEASE_CIRCUS_JOBSETS=main
-
 # Project specifics for the shared release script (pschmitt/ci-workflows): bruvtab's version lives in
 # bruvtab/__version__.py and in the two extension manifests.
 
