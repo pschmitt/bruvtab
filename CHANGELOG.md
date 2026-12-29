@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* New BruvTab logo: a browser tab wearing sunglasses
+
 ## [2.1.1] - 2026-12-29
 
 * Fix `bruvtab list` crashing in a terminal, or losing text, when a tab title or URL contains square brackets that look like Rich markup
