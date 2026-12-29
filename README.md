@@ -1,12 +1,11 @@
 <p align="center">
 
-[![nixbot](https://nixbot.brkn.lol/repos/github/pschmitt/bruvtab/badge.svg?branch=main)](https://nixbot.brkn.lol/repos/github/pschmitt/bruvtab)
-  <img src="https://raw.githubusercontent.com/pschmitt/bruvtab/main/assets/icons/bruvtab-icon-1024x1024.png" alt="BruvTab logo" width="160">
+  <img src="https://raw.githubusercontent.com/pschmitt/bruvtab/main/.github/logo.png" alt="BruvTab logo" width="160">
 </p>
 
 # BruvTab
 
-![GitHub](https://img.shields.io/github/license/pschmitt/bruvtab)
+![GitHub](https://img.shields.io/github/license/pschmitt/bruvtab) [![circus](https://build.brkn.lol/badge/bruvtab.svg)](https://build.brkn.lol/badge/bruvtab)
 ![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/pschmitt/bruvtab)
 [![PyPI version](https://badge.fury.io/py/bruvtab.svg)](https://badge.fury.io/py/bruvtab)
 [![Mozilla Add-on](https://img.shields.io/amo/v/469b5c80160a48cda84c)](https://addons.mozilla.org/en-US/firefox/addon/469b5c80160a48cda84c/)
