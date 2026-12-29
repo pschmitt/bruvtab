@@ -499,7 +499,7 @@ def print_table(columns, rows, right_aligned_columns=None, no_wrap=False):
             if columns[i] in ('Playing', 'Muted') and isinstance(value, bool):
                 formatted_row.append(Text('TRUE', style='bold green') if value else Text('false', style='dim red'))
             elif columns[i] == 'URL' and str(value).startswith(('http://', 'https://')):
-                formatted_row.append(Text(value, style=Style(link=value)))
+                formatted_row.append(Text.styled(value, Style(link=value)))
             else:
                 formatted_row.append(Text(str(value)))
         table.add_row(*formatted_row)
