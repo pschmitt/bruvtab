@@ -16,7 +16,7 @@ jobs:
       changelog: ${{ steps.changelog.outputs.changelog }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Release notes from CHANGELOG.md
         id: changelog
@@ -50,10 +50,10 @@ jobs:
           echo "SELF_FIREFOX_VERSION=${TAG#v}.1" >> "$GITHUB_ENV"
 
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.15"
 
@@ -66,7 +66,7 @@ jobs:
         run: python -m build
 
       - name: Upload Python distributions
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: python-distributions-${{ env.VERSION }}
           path: |
@@ -83,10 +83,10 @@ jobs:
           echo "SELF_FIREFOX_VERSION=${TAG#v}.1" >> "$GITHUB_ENV"
 
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.15"
 
@@ -138,7 +138,7 @@ jobs:
           test -f "dist/browser/bruvtab-firefox-source-${VERSION}.zip"
 
       - name: Upload Chrome browser artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-artifacts-chrome-${{ env.VERSION }}
           path: |
@@ -158,10 +158,10 @@ jobs:
           echo "SELF_FIREFOX_VERSION=${TAG#v}.1" >> "$GITHUB_ENV"
 
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "26"
 
@@ -191,7 +191,7 @@ jobs:
           fi
 
       - name: Upload AMO Firefox artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-artifacts-firefox-amo-${{ env.VERSION }}
           path: dist/browser/bruvtab-firefox-amo-${{ env.VERSION }}.xpi
@@ -206,10 +206,10 @@ jobs:
           echo "SELF_FIREFOX_VERSION=${TAG#v}.1" >> "$GITHUB_ENV"
 
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "26"
 
@@ -245,7 +245,7 @@ jobs:
         run: test -f "dist/browser/bruvtab-firefox-${VERSION}.xpi"
 
       - name: Upload self-signed Firefox artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-artifacts-firefox-self-signed-${{ env.VERSION }}
           path: dist/browser/bruvtab-firefox-${{ env.VERSION }}.xpi
@@ -263,7 +263,7 @@ jobs:
           echo "SELF_FIREFOX_VERSION=${TAG#v}.1" >> "$GITHUB_ENV"
 
       - name: Download Chrome browser artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: browser-artifacts-chrome-${{ env.VERSION }}
           path: dist/browser
@@ -289,7 +289,7 @@ jobs:
 
       - name: Publish Chrome extension to Chrome Web Store
         if: steps.chrome-webstore-credentials.outputs.configured == '1'
-        uses: puzzlers-labs/chrome-webstore-publish@v1
+        uses: puzzlers-labs/chrome-webstore-publish@f4482432879e6db4a2bd2a5691b5983e5b59dfc2 # v1
         with:
           mode: publish
           extension_id: bkifkhiemhgpnomgdcbcbkifekkecnhk
@@ -316,13 +316,13 @@ jobs:
           echo "SELF_FIREFOX_VERSION=${TAG#v}.1" >> "$GITHUB_ENV"
 
       - name: Download Python distributions
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: python-distributions-${{ env.VERSION }}
           path: dist
 
       - name: Download browser artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: browser-artifacts-*-${{ env.VERSION }}
           path: dist/browser
